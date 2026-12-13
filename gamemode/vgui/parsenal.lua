@@ -362,7 +362,7 @@ function GM:AttachKillicon(kitbl, itempan, mdlframe, ammo, missing_skill)
 	end
 end
 
-function GM:ShopAdd(list, i, tab, issub, nopointshop)
+function GM:ShopAdd(list, i, tab, issub, nopointshop) -- the boxes that appear in shop of specific weapons, item...
 	local screenscale = BetterScreenScale()
 
 	local nottrinkets = tab.Category ~= ITEMS_TRINKETS
@@ -726,7 +726,7 @@ function GM:OpenArsenalMenu()
 	local wid, hei = math.min(ScrW(), 900) * screenscale, math.min(ScrH(), 800) * screenscale
 	local tabhei = 24 * screenscale
 
-	local frame = vgui.Create("DFrame")
+	local frame = vgui.Create("DFrame") -- transparent frame at the top of points shop
 	frame:SetSize(wid, hei)
 	frame:Center()
 	frame:SetDeleteOnClose(false)
@@ -745,7 +745,7 @@ function GM:OpenArsenalMenu()
 	frame.Think = ArsenalMenuThink
 	self.ArsenalInterface = frame
 
-	local topspace = vgui.Create("DPanel", frame)
+	local topspace = vgui.Create("DPanel", frame) -- frame that contains the title & subtitle
 	topspace:SetWide(wid - 16)
 
 	local title = EasyLabel(topspace, "The Points Shop", "ZSHUDFontSmall", COLOR_WHITE)
@@ -759,7 +759,7 @@ function GM:OpenArsenalMenu()
 	topspace:AlignTop(8)
 	topspace:CenterHorizontal()
 
-	local bottomspace = vgui.Create("DPanel", frame)
+	local bottomspace = vgui.Create("DPanel", frame) -- frame that contains the points to spend
 	bottomspace:SetWide(topspace:GetWide())
 
 	local pointslabel = EasyLabel(bottomspace, "Points to spend: 0", "ZSHUDFontTiny", COLOR_GREEN)
@@ -780,7 +780,7 @@ function GM:OpenArsenalMenu()
 	local __, topy = topspace:GetPos()
 	local ___, boty = bottomspace:GetPos()
 
-	local propertysheet = vgui.Create("DPropertySheet", frame)
+	local propertysheet = vgui.Create("DPropertySheet", frame) -- frame that contains the categories & selectable boxes
 	propertysheet:SetSize(wid - 320 * screenscale, boty - topy - 8 - topspace:GetTall())
 	propertysheet:MoveBelow(topspace, 4)
 	propertysheet:SetPadding(1)
@@ -806,13 +806,13 @@ function GM:OpenArsenalMenu()
 			local trinkets = catid == ITEMS_TRINKETS
 			local offset = 64 * screenscale
 
-			local itemframe = vgui.Create("DScrollPanel", tabpane)
+			local itemframe = vgui.Create("DScrollPanel", tabpane) -- frame that contains the selectable item/wep boxes
 			itemframe:SetSize(propertysheet:GetWide(), propertysheet:GetTall() - (usecats and (32 + offset) or 32))
 			itemframe:SetPos(0, usecats and offset or 0)
 
 			local mkgrid = function()
 				local list = vgui.Create("DGrid", itemframe)
-				list:SetPos(0, 0)
+				list:SetPos(9, 0)
 				list:SetSize(propertysheet:GetWide() - 312, propertysheet:GetTall())
 				list:SetCols(2)
 				list:SetColWide(280 * screenscale)
@@ -845,17 +845,19 @@ function GM:OpenArsenalMenu()
 						tabpane.Buttons[i] = tbn
 					end
 				elseif catid == ITEMS_GUNS then
-					local gunSubcats = {"Pistol", "Shotgun", "SMG", "Rifle", "Assault"} -- "Pulse" tab disabled temporarily
+					local gunSubcats = {"Pistol", "Shotgun", "Smg", "Rifle", "Assault"} -- "Pulse" tab disabled temporarily
 					local ind, tbn = 1
+					local buttons = {}
+					local spacing = 24 * screenscale
+
 					for i, name in ipairs(gunSubcats) do
 						local start = i == 1
 						tbn = EasyButton(tabpane, name, 2, 8)
 						tbn:SetFont("ZSHUDFontSmall")
 						tbn:SetAlpha(start and 255 or 70)
-						tbn:AlignRight(-15 * screenscale - (i - ind) * 95 * screenscale)
-						tbn:AlignTop(16)
 						tbn:SetContentAlignment(5)
 						tbn:SizeToContents()
+						buttons[i] = tbn
 						tbn.DoClick = function(me)
 							for k, v in pairs(tabpane.Grids) do
 								v:SetVisible(k == i)
@@ -865,6 +867,20 @@ function GM:OpenArsenalMenu()
 						tabpane.Grids[i] = mkgrid()
 						tabpane.Grids[i]:SetVisible(start)
 						tabpane.Buttons[i] = tbn
+					end
+
+					local totalWidth = 0
+					for i, button in ipairs(buttons) do
+						totalWidth = totalWidth + button:GetWide()
+						if i < #buttons then
+							totalWidth = totalWidth + spacing
+						end
+					end
+
+					local currentX = (propertysheet:GetWide() - totalWidth) / 2
+					for i, button in ipairs(buttons) do
+						button:SetPos(currentX, 16 * screenscale)
+						currentX = currentX + button:GetWide() + spacing
 					end
 				else
 					local subcats = GAMEMODE.ItemSubCategories
